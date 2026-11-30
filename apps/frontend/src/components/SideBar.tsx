@@ -1,10 +1,20 @@
 import { useAuthStore } from "../store/authStore";
 import { NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Server, MapPin, Wrench, LogOut } from "lucide-react";
+import {
+  LayoutDashboard,
+  Server,
+  MapPin,
+  Wrench,
+  LogOut,
+  Sun,
+  Moon,
+} from "lucide-react";
+import { useTheme } from "../hooks/useThemes";
 
 export default function SideBar() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
+  const { theme, toggle } = useTheme();
 
   const handleLogout = () => {
     logout();
@@ -19,7 +29,7 @@ export default function SideBar() {
     }`;
 
   return (
-    <aside className="flex h-screen w-64 flex-col border-r border-slate-800 bg-slate-900 p-4 text-white">
+    <aside className="flex h-screen w-64 flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-slate-900 dark:text-white">
       <div className="mb-8">
         <h1 className="text-xl font-semibold">InfraMap</h1>
         <p className="text-xs text-slate-500">Infrastructure Management</p>
@@ -55,6 +65,13 @@ export default function SideBar() {
 
           <p className="text-xs text-slate-500">{user?.role}</p>
         </div>
+        <button
+          onClick={toggle}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white"
+        >
+          {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          {theme === "dark" ? "Light mode" : "Dark mode"}
+        </button>
 
         <button
           onClick={handleLogout}

@@ -3,6 +3,7 @@ import { getDevices } from "../api/devicies";
 import { useNavigate } from "react-router-dom";
 import AddDevice from "../components/modals/AddDeviceModal";
 import { Server, Factory, TriangleAlert, X, Search, Plus } from "lucide-react";
+import ContextMenu from "../components/ContextMenu";
 
 type DeviceStatus = "ONLINE" | "OFFLINE" | "DEGRADED";
 
@@ -21,6 +22,11 @@ export default function Devices() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    device: Device;
+  } | null>(null);
   const navigate = useNavigate();
 
   // Load devices
@@ -295,6 +301,11 @@ export default function Devices() {
                   transition
                   hover:bg-slate-900/70
                 "
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setContextMenu({ x: e.clientX, y: e.clientY, device });
+                }}
               >
                 <td className="px-4 py-4 font-medium">{device.name}</td>
                 <td className="px-4 py-4 text-slate-400">{device.type}</td>
@@ -344,6 +355,13 @@ export default function Devices() {
           </tbody>
         </table>
       </div>
+      {contextMenu && <ContextMenu 
+        x={contextMenu.x}
+        y={contextMenu.y}
+        device={contextMenu.device}
+        onClose={() => setContextMenu(null)}
+      
+      />}
       <AddDevice
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
