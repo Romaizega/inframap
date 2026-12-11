@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getDevices } from "../api/devicies";
+import { getDevices, pingDeviceById } from "../api/devicies";
 import { useNavigate } from "react-router-dom";
 import AddDevice from "../components/modals/AddDeviceModal";
 import { Server, Factory, TriangleAlert, X, Search, Plus } from "lucide-react";
@@ -27,6 +27,12 @@ export default function Devices() {
     y: number;
     device: Device;
   } | null>(null);
+  const [pingResult, setPingResult] = useState<{
+    name: string;
+    reachable: boolean;
+    output: string;
+  } | null>(null);
+  const [pingingName, setPingingName] = useState<string | null>(null);
   const navigate = useNavigate();
 
   // Load devices
@@ -82,6 +88,19 @@ export default function Devices() {
     if (status === "DEGRADED") return "bg-yellow-500";
 
     return "bg-red-500";
+  };
+
+  const handlePing = async (id: string, name: string) => {
+    setPingResult(null);
+    setPingingName(name);
+    try {
+      const data = await pingDeviceById(id);
+      setPingResult({ name, reachable: data.reachable, output: data.output });
+    } catch (error) {
+      setLocalError("Failed to ping device");
+    } finally {
+      setPingingName(null);
+    }
   };
 
   const filtered = devices
@@ -151,6 +170,32 @@ export default function Devices() {
           "
         >
           {localError}
+        </div>
+      )}
+
+      {pingingName && (
+        <div className="mb-6 rounded-md border border-green-500/30 bg-black px-4 py-3 font-mono text-sm text-green-400">
+          $ ping {pingingName}…
+        </div>
+      )}
+
+      {pingResult && (
+        <div className="mb-6 rounded-md border border-green-500/30 bg-black px-4 py-3 font-mono text-sm">
+          <div className="flex items-center justify-between">
+            <div className="text-green-400">$ ping {pingResult.name}</div>
+            <button
+              aria-label="Close"
+              className="cursor-pointer text-slate-500 hover:text-white"
+              onClick={() => setPingResult(null)}
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <div
+            className={pingResult.reachable ? "text-green-400" : "text-red-400"}
+          >
+            <pre className="whitespace-pre-wrap">{pingResult.output}</pre>
+          </div>
         </div>
       )}
 
@@ -281,7 +326,7 @@ export default function Devices() {
       </div>
 
       {/* TABLE */}
-      <div className="overflow-hidden rounded-lg border border-slate-800">
+      <div className="overflow-hidden rounded-lg border border-slate-800 cursor-pointer">
         <table className="w-full text-sm">
           <thead className="bg-slate-900/70">
             <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
@@ -355,13 +400,15 @@ export default function Devices() {
           </tbody>
         </table>
       </div>
-      {contextMenu && <ContextMenu 
-        x={contextMenu.x}
-        y={contextMenu.y}
-        device={contextMenu.device}
-        onClose={() => setContextMenu(null)}
-      
-      />}
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          device={contextMenu.device}
+          onClose={() => setContextMenu(null)}
+          onPing={handlePing}
+        />
+      )}
       <AddDevice
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

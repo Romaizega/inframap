@@ -5,6 +5,7 @@ import {
   getDevicesController,
   getDeviceByIdController,
   deleteDeviceController,
+  pingDeviceByIdController
 } from "./device_controller";
 import { createDeviceSchema, updateDeviceSchema } from "./device_schema";
 import { authenticate } from "../auth/auth_guard";
@@ -74,4 +75,10 @@ export const deviceRoutes = async (fastify: FastifyInstance) => {
     { preHandler: [authenticate] },
     deletePhotoDeviceController as any,
   );
+  fastify.get<{Params: {id: string}}>("/:id/ping",
+    {
+      preHandler: [
+        authenticate]
+    } , pingDeviceByIdController
+  )
 };

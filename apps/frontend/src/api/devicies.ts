@@ -14,6 +14,11 @@ interface UpdateDeviceDTO {
   locationId?: string
 }
 
+interface PingResult {
+    reachable: boolean
+    output: string
+}
+
 export const getDevices = async () => {
     const result = await api.get('/devices')
     return result.data
@@ -21,6 +26,11 @@ export const getDevices = async () => {
 
 export const getDeviceById = async (id: string) => {
     const result = await api.get(`/devices/${id}`)
+    return result.data
+}
+
+export const pingDeviceById = async (id: string) => {
+    const result = await api.get<PingResult>(`/devices/${id}/ping`)
     return result.data
 }
 
