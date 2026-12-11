@@ -12,6 +12,7 @@ interface ContextMenuProps {
   y: number;
   device: Device;
   onClose: () => void;
+  onPing: (id:string, name:string) => void
 }
 
 const itemClass =
@@ -21,6 +22,7 @@ export default function ContextMenu({
   x,
   y,
   device,
+  onPing,
   onClose,
 }: ContextMenuProps) {
   const navigate = useNavigate();
@@ -65,7 +67,13 @@ export default function ContextMenu({
           SSH
         </button>
 
-        <button className={itemClass} disabled={!device.ip_address}>
+        <button className={itemClass} 
+        disabled={!device.ip_address}
+        onClick={() => {
+          onPing(device.id, device.name);
+          onClose()
+        }}
+        >
           Ping
         </button>
 
