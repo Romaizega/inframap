@@ -92,6 +92,8 @@ model Device {
   location Location @relation (fields: [locationId], references: [id])
   maintenanceLogs MaintenanceLog[]
   photos DevicePhoto[]
+  statusLogs StatusLog[]
+
 }
 
 enum MaintenanceType {
@@ -159,4 +161,13 @@ model Webhook {
   organization Organization @relation (fields: [organizationId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model StatusLog {
+  id String @id @default(uuid())
+  deviceId String
+  device Device @relation(fields: [deviceId], onDelete: Cascade, references: [id])
+  status DeviceStatus
+  createdAt DateTime @default(now())
+  @@index([deviceId, createdAt])
 }

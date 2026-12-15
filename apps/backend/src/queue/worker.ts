@@ -26,41 +26,51 @@ const worker = new Worker(
     const results: { deviceId: string; status: DeviceStatus }[] = [];
 
     for (const device of devices) {
-      if(!device.ip_address) continue
-      let pingSuccess = false
-      try {
-        const {reachable} = await pingHost(device.ip_address)
-        pingSuccess = reachable
-      } catch (error) {
-        console.error(`Ping failed for ${device.name}:`, error)
-      }
-      let newStatus: DeviceStatus;
+      if (!device.ip_address) continue;
 
+      let pingSuccess = false;
+      try {
+        const { reachable } = await pingHost(device.ip_address);
+        pingSuccess = reachable;
+      } catch (error) {
+        console.error(`Ping failed for ${device.name}:`, error);
+      }
+
+      let newStatus: DeviceStatus;
       if (pingSuccess) {
         newStatus = DeviceStatus.ONLINE;
+      } else if (device.status === DeviceStatus.ONLINE) {
+        newStatus = DeviceStatus.DEGRADED;
       } else {
-        if (device.status === DeviceStatus.ONLINE) {
-          newStatus = DeviceStatus.DEGRADED;
-        } else if (device.status === DeviceStatus.DEGRADED) {
-          newStatus = DeviceStatus.OFFLINE;
-        } else {
-          newStatus = DeviceStatus.OFFLINE;
-        }
+        newStatus = DeviceStatus.OFFLINE;
       }
+
       results.push({ deviceId: device.id, status: newStatus });
 
-      await prisma.device.update({
-        where: { id: device.id },
-        data: { status: newStatus },
-      });
-      await sendWebhooks(device.location.organizationId, {
-        event: "DEVICE_STATUS_CHANGED",
-        deviceId: device.id,
-        deviceName: device.name,
-        status: newStatus,
-        organizationId: device.location.organizationId,
-      });
+      if (newStatus !== device.status) {
+        await prisma.$transaction([
+          prisma.device.update({
+            where: { id: device.id },
+            data: { status: newStatus },
+          }),
+          prisma.statusLog.create({
+            data: {
+              deviceId: device.id,
+              status: newStatus,
+            },
+          }),
+        ]);
+
+        await sendWebhooks(device.location.organizationId, {
+          event: "DEVICE_STATUS_CHANGED",
+          deviceId: device.id,
+          deviceName: device.name,
+          status: newStatus,
+          organizationId: device.location.organizationId,
+        });
+      }
     }
+
     const onlineStatus = results.filter(
       (s) => s.status === DeviceStatus.ONLINE,
     ).length;
