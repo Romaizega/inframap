@@ -4,6 +4,7 @@ import prisma from "../lib/prisma";
 import { DeviceStatus } from "../generated/prisma";
 import eventBus from "../lib/eventBus";
 import { sendWebhooks } from "../plugins/webhook_sender";
+import { pingHost } from "../utils/ping";
 
 const worker = new Worker(
   "device-status",
@@ -25,7 +26,14 @@ const worker = new Worker(
     const results: { deviceId: string; status: DeviceStatus }[] = [];
 
     for (const device of devices) {
-      const pingSuccess = Math.random() > 0.3;
+      if(!device.ip_address) continue
+      let pingSuccess = false
+      try {
+        const {reachable} = await pingHost(device.ip_address)
+        pingSuccess = reachable
+      } catch (error) {
+        console.error(`Ping failed for ${device.name}:`, error)
+      }
       let newStatus: DeviceStatus;
 
       if (pingSuccess) {
