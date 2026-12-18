@@ -5,6 +5,8 @@ import {
   deleteDevice,
   uploadDEvicePhoto,
   deletePhotoDEvice,
+  uptimeDevice,
+  type DeviceHistory,
 } from "../api/devicies";
 import EditDevice from "../components/modals/EditDeviceModal";
 import RackPosition from "../components/modals/RackPositionModal";
@@ -20,6 +22,8 @@ import {
   ScrollText,
   Trash2,
   ImageIcon,
+  Activity,
+  History,
 } from "lucide-react";
 
 type DeviceStatus = "ONLINE" | "OFFLINE" | "DEGRADED";
@@ -30,6 +34,7 @@ interface PhotoDEvice {
   createdAt: string;
   updatedAt: string;
 }
+
 interface Device {
   id: string;
   name: string;
@@ -46,7 +51,6 @@ interface Device {
   rackSize: number | null;
   createdAt: Date;
   updatedAt: Date;
-
   photos?: PhotoDEvice[];
 }
 
@@ -58,6 +62,7 @@ export default function DeviceDetail() {
   const [isRackModalOpen, setIsRackModalOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [history, setHistory] = useState<DeviceHistory | null>(null);
 
   const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
@@ -71,6 +76,17 @@ export default function DeviceDetail() {
     } catch (error) {
       console.error(error);
       setLocalError("Failed to load the device");
+    }
+  };
+
+  const loadHistory = async () => {
+    if (!id) return;
+    try {
+      const data = await uptimeDevice(id);
+      setHistory(data);
+    } catch (error) {
+      console.error(error);
+      setLocalError("Failed to load history");
     }
   };
 
@@ -112,6 +128,7 @@ export default function DeviceDetail() {
   useEffect(() => {
     if (!id) return;
     loadDeviceId();
+    loadHistory();
   }, [id]);
 
   useEffect(() => {
@@ -313,6 +330,7 @@ export default function DeviceDetail() {
               {device.description || "No description provided."}
             </p>
           </section>
+
           <section
             className="
               rounded-lg
@@ -338,9 +356,7 @@ export default function DeviceDetail() {
                     Photos
                   </h2>
 
-                  <p className="mt-1 text-xs text-slate-500">
-                    Device photos
-                  </p>
+                  <p className="mt-1 text-xs text-slate-500">Device photos</p>
                 </div>
               </div>
 
@@ -432,6 +448,64 @@ export default function DeviceDetail() {
 
         {/* RIGHT SIDE */}
         <div className="space-y-6">
+          {/* UPTIME */}
+          <section className="rounded-lg border border-slate-800 bg-slate-900 p-6">
+            <div className="mb-5 flex items-center gap-2">
+              <Activity size={18} className="text-cyan-400" />
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+                Uptime (24h)
+              </h2>
+            </div>
+
+            {history === null ? (
+              <p className="text-sm text-slate-500">Loading...</p>
+            ) : history.uptime === null ? (
+              <p className="text-sm text-slate-500">No data yet</p>
+            ) : (
+              <p className="text-3xl font-semibold text-white">
+                {history.uptime}%
+              </p>
+            )}
+          </section>
+          {/* STATUS HISTORY */}
+          <section className="rounded-lg border border-slate-800 bg-slate-900 p-6">
+            <div className="mb-5 flex items-center gap-2">
+              <History size={18} className="text-cyan-400" />
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+                Status History (24h)
+              </h2>
+            </div>
+
+            {history === null ? (
+              <p className="text-sm text-slate-500">Loading...</p>
+            ) : history.logs.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                No status changes in the last 24 hours
+              </p>
+            ) : (
+              <ul className="divide-y divide-slate-800">
+                {history.logs.map((log) => {
+                  const style = getStatusStyle(log.status);
+                  return (
+                    <li
+                      key={log.id}
+                      className="flex items-center justify-between py-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className={`h-2 w-2 rounded-full ${style.dot}`} />
+                        <span className={`text-sm font-medium ${style.text}`}>
+                          {log.status}
+                        </span>
+                      </div>
+                      <span className="font-mono text-xs text-slate-500">
+                        {new Date(log.createdAt).toLocaleString()}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
           {/* Maintenance */}
           <section className="rounded-lg border border-slate-800 bg-slate-900 p-6">
             <div className="mb-5 flex items-center gap-2">
