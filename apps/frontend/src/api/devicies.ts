@@ -1,5 +1,6 @@
 import api from "./axios";
 
+ export type DeviceStatus = "ONLINE" | "OFFLINE" | "DEGRADED";
 
 interface UpdateDeviceDTO {
   name?: string
@@ -19,6 +20,19 @@ interface PingResult {
     output: string
 }
 
+export interface StatusLog {
+  id: string;
+  deviceId: string;
+  status: DeviceStatus;
+  createdAt: string;
+}
+
+export interface DeviceHistory {
+  uptime: number | null;
+  logs: StatusLog[];
+}
+
+
 export const getDevices = async () => {
     const result = await api.get('/devices')
     return result.data
@@ -31,6 +45,11 @@ export const getDeviceById = async (id: string) => {
 
 export const pingDeviceById = async (id: string) => {
     const result = await api.get<PingResult>(`/devices/${id}/ping`)
+    return result.data
+}
+
+export const uptimeDevice = async (id: string, hours: number = 24) => {
+    const result =  await api.get<DeviceHistory>(`/devices/${id}/history`, {params: {hours}})
     return result.data
 }
 
