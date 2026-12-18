@@ -7,6 +7,7 @@ import {
   getDevices,
   deleteDevice,
   pingDeviceById,
+  getDeviceHistory,
 } from "./device_service";
 
 export const createDeviceController = async (
@@ -118,6 +119,31 @@ export const pingDeviceByIdController = async (
         error.message === "Invalid IP address")
     ) {
       return reply.status(400).send({ message: error.message });
+    }
+    request.log.error(error);
+    return reply.status(500).send({ message: "Server error" });
+  }
+};
+
+export const getHistoryDeviceController = async (
+  request: FastifyRequest<{
+    Params: { id: string };
+    Querystring: { hours?: string };
+  }>,
+  reply: FastifyReply,
+) => {
+  try {
+    const { id } = request.params;
+    const orgId = request.user.organizationId;
+    const hours = Number(request.query.hours ?? 24);
+    if(!Number.isFinite(hours) || hours < 1 || hours > 720) {
+      return reply.status(400).send({message: "Hours must be a number between 1 and 720"})
+    }
+    const deviceHistroy = await getDeviceHistory(id, orgId, hours);
+    return reply.status(200).send(deviceHistroy)
+  } catch (error: unknown) {
+    if (error instanceof Error && error.message === "Device not found") {
+      return reply.status(404).send({ message: error.message });
     }
     request.log.error(error);
     return reply.status(500).send({ message: "Server error" });
