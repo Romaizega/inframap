@@ -5,7 +5,8 @@ import {
   getDevicesController,
   getDeviceByIdController,
   deleteDeviceController,
-  pingDeviceByIdController
+  pingDeviceByIdController,
+  getHistoryDeviceController
 } from "./device_controller";
 import { createDeviceSchema, updateDeviceSchema } from "./device_schema";
 import { authenticate } from "../auth/auth_guard";
@@ -80,5 +81,11 @@ export const deviceRoutes = async (fastify: FastifyInstance) => {
       preHandler: [
         authenticate]
     } , pingDeviceByIdController
+  );
+  fastify.get<{Params: {id: string}; Querystring: {hours?: string}}>("/:id/history",
+    {
+      preHandler : [
+        authenticate]
+    }, getHistoryDeviceController
   )
 };
