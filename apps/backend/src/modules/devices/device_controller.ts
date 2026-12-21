@@ -9,6 +9,7 @@ import {
   pingDeviceById,
   getDeviceHistory,
 } from "./device_service";
+import { Prisma } from "../../generated/prisma";
 
 export const createDeviceController = async (
   request: FastifyRequest<{ Body: CreateDeviceDTO }>,
@@ -95,6 +96,17 @@ export const deleteDeviceController = async (
     if (error instanceof Error && error.message === "Device not found") {
       return reply.status(404).send({ message: error.message });
     }
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2003"
+    ) {
+      return reply
+        .status(409)
+        .send({
+          message:
+            "Device has related records (maintenance logs or photos) and cannot be deleted",
+        });
+    }
     request.log.error(error);
     return reply.status(500).send({ message: "Server error" });
   }
@@ -136,11 +148,13 @@ export const getHistoryDeviceController = async (
     const { id } = request.params;
     const orgId = request.user.organizationId;
     const hours = Number(request.query.hours ?? 24);
-    if(!Number.isFinite(hours) || hours < 1 || hours > 720) {
-      return reply.status(400).send({message: "Hours must be a number between 1 and 720"})
+    if (!Number.isFinite(hours) || hours < 1 || hours > 720) {
+      return reply
+        .status(400)
+        .send({ message: "Hours must be a number between 1 and 720" });
     }
     const deviceHistroy = await getDeviceHistory(id, orgId, hours);
-    return reply.status(200).send(deviceHistroy)
+    return reply.status(200).send(deviceHistroy);
   } catch (error: unknown) {
     if (error instanceof Error && error.message === "Device not found") {
       return reply.status(404).send({ message: error.message });
