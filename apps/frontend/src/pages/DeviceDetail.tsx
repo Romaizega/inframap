@@ -10,6 +10,7 @@ import {
 } from "../api/devicies";
 import EditDevice from "../components/modals/EditDeviceModal";
 import RackPosition from "../components/modals/RackPositionModal";
+import axios from "axios";
 import {
   Server,
   Network,
@@ -98,7 +99,13 @@ export default function DeviceDetail() {
       navigate("/devices");
     } catch (error) {
       console.error(error);
-      setLocalError("Failed to delete the device");
+      if (axios.isAxiosError(error) && error.response?.data?.message) {
+        setLocalError(error.response.data?.message);
+      } else {
+        setLocalError(
+          "Could not delete the device: the server is not responding. Check your connection and try again",
+        );
+      }
     }
   };
 
